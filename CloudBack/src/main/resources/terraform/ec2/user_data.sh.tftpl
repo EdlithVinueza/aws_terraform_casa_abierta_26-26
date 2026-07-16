@@ -29,61 +29,7 @@ git clone "${repo_url}"
 echo "=== Copiando los archivos a la ruta de Nginx ==="
 cp -r "$REPO_NAME"/* /usr/share/nginx/html/
 
-echo "=== Generando archivo metadata.json para AWS EC2 ==="
-# Consultar el servicio de metadatos de AWS usando IMDSv2 de forma segura
-TOKEN=$(curl -s -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 21600")
-HOSTNAME=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/hostname || echo "No disponible")
-INSTANCE_ID=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id || echo "No disponible")
-AZ=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/placement/availability-zone || echo "No disponible")
-LOCAL_IP=$(curl -s -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/local-ipv4 || echo "No disponible")
 
-cat <<EOF > /usr/share/nginx/html/metadata.json
-{
-  "hostname": "$HOSTNAME",
-  "instanceId": "$INSTANCE_ID",
-  "az": "$AZ",
-  "localIp": "$LOCAL_IP"
-}
-EOF
-
-echo "=== Parchando index.html para leer de metadata.json ==="
-# Reemplazar la función de javascript para que lea el JSON local en lugar de consultar directamente la IP 169.254.169.254 en el navegador
-python3 -c '
-import os
-html_path = "/usr/share/nginx/html/index.html"
-if os.path.exists(html_path):
-    with open(html_path, "r", encoding="utf-8") as f:
-        code = f.read()
-    
-    target_start = "async function getServerInfo() {"
-    target_end = "getServerInfo();"
-    
-    start_idx = code.find(target_start)
-    end_idx = code.find(target_end, start_idx)
-    
-    if start_idx != -1 and end_idx != -1:
-        new_func = """async function getServerInfo() {
-            try {
-                document.getElementById(\x27timestamp\x27).textContent = new Date().toLocaleString();
-                const res = await fetch(\x27./metadata.json\x27).then(r => r.json());
-                document.getElementById(\x27hostname\x27).textContent = res.hostname || \x27No disponible\x27;
-                document.getElementById(\x27server-ip\x27).textContent = res.localIp || \x27No disponible\x27;
-                document.getElementById(\x27instance-id\x27).textContent = res.instanceId || \x27No disponible\x27;
-                document.getElementById(\x27az\x27).textContent = res.az || \x27No disponible\x27;
-            } catch (e) {
-                console.log("Error leyendo metadata.json:", e);
-                document.getElementById(\x27hostname\x27).textContent = \x27No disponible\x27;
-                document.getElementById(\x27server-ip\x27).textContent = \x27No disponible\x27;
-                document.getElementById(\x27instance-id\x27).textContent = \x27No disponible\x27;
-                document.getElementById(\x27az\x27).textContent = \x27No disponible\x27;
-            }
-        }
-        """
-        code = code[:start_idx] + new_func + code[end_idx:]
-        with open(html_path, "w", encoding="utf-8") as f:
-            f.write(code)
-        print("index.html parchado con exito!")
-'
 
 echo "=== Ajustando permisos para Nginx ==="
 chown -R nginx:nginx /usr/share/nginx/html
