@@ -42,110 +42,107 @@
   </div>
 </template>
 
-<script setup>
-import { ref, onMounted, onUnmounted, nextTick } from 'vue';
+<script>
+import { nextTick } from 'vue';
 import axios from 'axios';
 
-const props = defineProps({
-  deployment: {
-    type: Object,
-    required: true
-  }
-});
-
-const emit = defineEmits(['success', 'failed']);
-
-const logs = ref([]);
-const deployStatus = ref('provisioning'); // provisioning, success, failed
-const progressPercent = ref(10);
-const consoleBox = ref(null);
-let eventSource = null;
-
-const getLogClass = (log) => {
-  if (log.includes('❌') || log.includes('Error') || log.includes('error') || log.toLowerCase().includes('fail')) {
-    return 'log-error';
-  }
-  if (log.includes('🎉') || log.includes('exito') || log.includes('success')) {
-    return 'log-success';
-  }
-  if (log.startsWith('[CloudLauncher]')) {
-    return 'log-system';
-  }
-  return 'log-normal';
-};
-
-const scrollToBottom = () => {
-  if (consoleBox.value) {
-    consoleBox.value.scrollTop = consoleBox.value.scrollHeight;
-  }
-};
-
-const connectSSE = () => {
-  logs.value.push("[System] Iniciando conexión con el motor de infraestructura...");
-  
-  eventSource = new EventSource(`/api/deployments/${props.deployment.id}/logs`);
-  
-  eventSource.onmessage = (event) => {
-    const line = event.data;
-    logs.value.push(line);
-    if (logs.value.length > 200) {
-      logs.value.shift();
+export default {
+  props: {
+    deployment: {
+      type: Object,
+      required: true
     }
-    
-    // Simulación inteligente de porcentaje de progreso
-    if (line.includes('init')) {
-      progressPercent.value = 25;
-    } else if (line.includes('apply')) {
-      progressPercent.value = 50;
-    } else if (line.includes('Creating...')) {
-      if (progressPercent.value < 80) progressPercent.value += 5;
-    } else if (line.includes('Creation complete')) {
-      if (progressPercent.value < 90) progressPercent.value += 3;
-    }
-
-    if (line.includes('Despliegue de infraestructura completado con exito!')) {
-      deployStatus.value = 'success';
-      progressPercent.value = 100;
-    } else if (line.includes('Despliegue fallido') || line.includes('Error en terraform')) {
-      deployStatus.value = 'failed';
-    }
-    
-    nextTick(() => {
-      scrollToBottom();
-    });
-  };
-
-  eventSource.onerror = (error) => {
-    // SSE termina de forma natural y el servidor cierra la conexion
-    eventSource.close();
-    
-    setTimeout(async () => {
-      try {
-        // Verificar el estado final llamando al backend
-        const response = await axios.get(`/api/deployments/${props.deployment.id}`);
-        const finalDeploy = response.data;
-        
-        if (finalDeploy.status === 'ACTIVE' || deployStatus.value === 'success') {
-          emit('success', finalDeploy);
-        } else {
-          emit('failed', 'Hubo un error aprovisionando los recursos de AWS. Revisa la consola.');
-        }
-      } catch (err) {
-        emit('failed', 'La conexión con el backend se interrumpió de forma inesperada.');
+  },
+  emits: ['success', 'failed'],
+  data() {
+    return {
+      logs: [],
+      deployStatus: 'provisioning',
+      progressPercent: 10,
+      eventSource: null
+    };
+  },
+  methods: {
+    getLogClass(log) {
+      if (log.includes('❌') || log.includes('Error') || log.includes('error') || log.toLowerCase().includes('fail')) {
+        return 'log-error';
       }
-    }, 1500);
-  };
-};
+      if (log.includes('🎉') || log.includes('exito') || log.includes('success')) {
+        return 'log-success';
+      }
+      if (log.startsWith('[CloudLauncher]')) {
+        return 'log-system';
+      }
+      return 'log-normal';
+    },
+    scrollToBottom() {
+      if (this.$refs.consoleBox) {
+        this.$refs.consoleBox.scrollTop = this.$refs.consoleBox.scrollHeight;
+      }
+    },
+    connectSSE() {
+      this.logs.push("[System] Iniciando conexión con el motor de infraestructura...");
+      
+      this.eventSource = new EventSource(`/api/deployments/${this.deployment.id}/logs`);
+      
+      this.eventSource.onmessage = (event) => {
+        const line = event.data;
+        this.logs.push(line);
+        if (this.logs.length > 200) {
+          this.logs.shift();
+        }
+        
+        if (line.includes('init')) {
+          this.progressPercent = 25;
+        } else if (line.includes('apply')) {
+          this.progressPercent = 50;
+        } else if (line.includes('Creating...')) {
+          if (this.progressPercent < 80) this.progressPercent += 5;
+        } else if (line.includes('Creation complete')) {
+          if (this.progressPercent < 90) this.progressPercent += 3;
+        }
 
-onMounted(() => {
-  connectSSE();
-});
+        if (line.includes('Despliegue de infraestructura completado con exito!')) {
+          this.deployStatus = 'success';
+          this.progressPercent = 100;
+        } else if (line.includes('Despliegue fallido') || line.includes('Error en terraform')) {
+          this.deployStatus = 'failed';
+        }
+        
+        nextTick(() => {
+          this.scrollToBottom();
+        });
+      };
 
-onUnmounted(() => {
-  if (eventSource) {
-    eventSource.close();
+      this.eventSource.onerror = (error) => {
+        this.eventSource.close();
+        
+        setTimeout(async () => {
+          try {
+            const response = await axios.get(`/api/deployments/${this.deployment.id}`);
+            const finalDeploy = response.data;
+            
+            if (finalDeploy.status === 'ACTIVE' || this.deployStatus === 'success') {
+              this.$emit('success', finalDeploy);
+            } else {
+              this.$emit('failed', 'Hubo un error aprovisionando los recursos de AWS. Revisa la consola.');
+            }
+          } catch (err) {
+            this.$emit('failed', 'La conexión con el backend se interrumpió de forma inesperada.');
+          }
+        }, 1500);
+      };
+    }
+  },
+  mounted() {
+    this.connectSSE();
+  },
+  unmounted() {
+    if (this.eventSource) {
+      this.eventSource.close();
+    }
   }
-});
+}
 </script>
 
 <style scoped>

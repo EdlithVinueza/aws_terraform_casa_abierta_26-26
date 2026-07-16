@@ -31,17 +31,21 @@
   </div>
 </template>
 
-<script setup>
+<script>
+import { mapStores } from 'pinia';
 import { useAuthStore } from './stores/auth';
-import { useRouter } from 'vue-router';
 
-const authStore = useAuthStore();
-const router = useRouter();
-
-const handleLogout = () => {
-  authStore.logout();
-  router.push('/login');
-};
+export default {
+  computed: {
+    ...mapStores(useAuthStore)
+  },
+  methods: {
+    handleLogout() {
+      this.authStore.logout();
+      this.$router.push('/login');
+    }
+  }
+}
 </script>
 
 <style scoped>
@@ -140,5 +144,21 @@ const handleLogout = () => {
   display: flex;
   justify-content: center;
   align-items: center;
+}
+
+@media (max-width: 768px) {
+  .main-header {
+    flex-direction: column;
+    gap: 15px;
+    padding: 15px;
+  }
+  .nav-section {
+    flex-direction: column;
+    gap: 10px;
+    align-items: center;
+  }
+  .user-greeting {
+    text-align: center;
+  }
 }
 </style>

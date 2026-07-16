@@ -82,111 +82,112 @@
   </div>
 </template>
 
-<script setup>
-import { ref, onMounted, onUnmounted } from 'vue';
-import { useAuthStore } from '../stores/auth';
+<script>
 import axios from 'axios';
+import { mapStores } from 'pinia';
+import { useAuthStore } from '../stores/auth';
 
-const authStore = useAuthStore();
-const deployments = ref([]);
-const destroyingIds = ref([]);
-const panicLoading = ref(false);
-const message = ref('');
-const messageType = ref(''); // success, danger
-let interval = null;
-
-const headers = () => ({
-  headers: {
-    'X-User-Id': authStore.userId
+export default {
+  data() {
+    return {
+      deployments: [],
+      message: '',
+      messageType: '',
+      panicLoading: false,
+      destroyingIds: [],
+      interval: null
+    };
+  },
+  computed: {
+    ...mapStores(useAuthStore)
+  },
+  methods: {
+    headers() {
+      return {
+        headers: {
+          'X-User-Id': this.authStore.userId
+        }
+      };
+    },
+    getRowClass(status) {
+      return {
+        'row-active': status === 'ACTIVE',
+        'row-destroying': status === 'DESTROYING',
+        'row-failed': status === 'FAILED' || status === 'FAILED_DESTROY'
+      };
+    },
+    truncateUrl(url) {
+      if (!url) return '';
+      return url.length > 35 ? url.substring(0, 35) + '...' : url;
+    },
+    formatTtl(deploy) {
+      if (deploy.status !== 'ACTIVE') return '—';
+      if (!deploy.expiresAt) return '10:00';
+      
+      const expires = new Date(deploy.expiresAt).getTime();
+      const now = new Date().getTime();
+      const diffSeconds = Math.floor((expires - now) / 1000);
+      
+      if (diffSeconds <= 0) return 'Expirado';
+      
+      const mins = Math.floor(diffSeconds / 60);
+      const secs = diffSeconds % 60;
+      return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    },
+    async fetchDeployments() {
+      try {
+        const response = await axios.get('/api/admin/deployments', this.headers());
+        this.deployments = response.data;
+      } catch (err) {
+        this.showMessage('Error cargando despliegues de la base de datos.', 'danger');
+      }
+    },
+    async destroySingle(id) {
+      this.destroyingIds.push(id);
+      try {
+        await axios.delete(`/api/deployments/${id}`, this.headers());
+        this.showMessage(`Se ha iniciado la destrucción de la infraestructura ID ${id}.`, 'success');
+        this.fetchDeployments();
+      } catch (err) {
+        this.showMessage(`No se pudo destruir la infraestructura ID ${id}.`, 'danger');
+      } finally {
+        this.destroyingIds = this.destroyingIds.filter(item => item !== id);
+      }
+    },
+    async triggerPanicButton() {
+      if (!confirm('¿Estás seguro de que deseas destruir TODOS los despliegues activos en AWS? Esta acción no se puede deshacer.')) {
+        return;
+      }
+      
+      this.panicLoading = true;
+      try {
+        const response = await axios.post('/api/admin/panic', {}, this.headers());
+        this.showMessage(response.data, 'success');
+        this.fetchDeployments();
+      } catch (err) {
+        this.showMessage('Error al enviar la solicitud de pánico.', 'danger');
+      } finally {
+        this.panicLoading = false;
+      }
+    },
+    showMessage(msg, type) {
+      this.message = msg;
+      this.messageType = type;
+      setTimeout(() => {
+        this.message = '';
+      }, 5000);
+    }
+  },
+  mounted() {
+    this.fetchDeployments();
+    this.interval = setInterval(() => {
+      this.fetchDeployments();
+    }, 5000);
+  },
+  unmounted() {
+    if (this.interval) clearInterval(this.interval);
   }
-});
-
-const getRowClass = (status) => {
-  return {
-    'row-active': status === 'ACTIVE',
-    'row-destroying': status === 'DESTROYING',
-    'row-failed': status === 'FAILED' || status === 'FAILED_DESTROY'
-  };
-};
-
-const truncateUrl = (url) => {
-  if (!url) return '';
-  return url.length > 35 ? url.substring(0, 35) + '...' : url;
-};
-
-const formatTtl = (deploy) => {
-  if (deploy.status !== 'ACTIVE') return '—';
-  if (!deploy.expiresAt) return '10:00';
-  
-  const expires = new Date(deploy.expiresAt).getTime();
-  const now = new Date().getTime();
-  const diffSeconds = Math.floor((expires - now) / 1000);
-  
-  if (diffSeconds <= 0) return 'Expirado';
-  
-  const mins = Math.floor(diffSeconds / 60);
-  const secs = diffSeconds % 60;
-  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-};
-
-const fetchDeployments = async () => {
-  try {
-    const response = await axios.get('/api/admin/deployments', headers());
-    deployments.value = response.data;
-  } catch (err) {
-    showMessage('Error cargando despliegues de la base de datos.', 'danger');
-  }
-};
-
-const destroySingle = async (id) => {
-  destroyingIds.value.push(id);
-  try {
-    await axios.delete(`/api/deployments/${id}`, headers());
-    showMessage(`Se ha iniciado la destrucción de la infraestructura ID ${id}.`, 'success');
-    fetchDeployments();
-  } catch (err) {
-    showMessage(`No se pudo destruir la infraestructura ID ${id}.`, 'danger');
-  } finally {
-    destroyingIds.value = destroyingIds.value.filter(item => item !== id);
-  }
-};
-
-const triggerPanicButton = async () => {
-  if (!confirm('¿Estás seguro de que deseas destruir TODOS los despliegues activos en AWS? Esta acción no se puede deshacer.')) {
-    return;
-  }
-  
-  panicLoading.value = true;
-  try {
-    const response = await axios.post('/api/admin/panic', {}, headers());
-    showMessage(response.data, 'success');
-    fetchDeployments();
-  } catch (err) {
-    showMessage('Error al enviar la solicitud de pánico.', 'danger');
-  } finally {
-    panicLoading.value = false;
-  }
-};
-
-const showMessage = (msg, type) => {
-  message.value = msg;
-  messageType.value = type;
-  setTimeout(() => {
-    message.value = '';
-  }, 5000);
-};
-
-onMounted(() => {
-  fetchDeployments();
-  // Auto-refresco cada 5 segundos para ver progreso de creación/destrucción y actualizar relojes
-  interval = setInterval(() => {
-    fetchDeployments();
-  }, 5000);
-});
-
-onUnmounted(() => {
-  if (interval) clearInterval(interval);
-});
+}
 </script>
 
 <style scoped>
@@ -364,6 +365,7 @@ onUnmounted(() => {
 .web-link {
   text-decoration: none;
   font-weight: 500;
+  word-break: break-all;
 }
 
 .btn-destroy {

@@ -133,111 +133,107 @@
   </div>
 </template>
 
-<script setup>
-import { ref, computed, onMounted } from 'vue';
+<script>
+import { mapStores } from 'pinia';
 import { useAuthStore } from '../stores/auth';
 import axios from 'axios';
 import DeployConsole from './DeployConsole.vue';
 import DeploySuccess from './DeploySuccess.vue';
 
-const authStore = useAuthStore();
-
-const currentStep = ref('SELECTING'); // SELECTING, DEPLOYING, SUCCESS
-const deployType = ref('s3'); // s3, ec2
-const isLoading = ref(false);
-const selectedTemplateId = ref(''); // portfolio, landing, agency, custom-git
-const customGithubUrl = ref('');
-const error = ref('');
-const activeDeployment = ref(null);
-
-const predefinedTemplates = ref([]);
-const selectedGithubUrl = ref('');
-
-onMounted(async () => {
-  try {
-    const response = await axios.get('/templates.json');
-    predefinedTemplates.value = response.data;
-    if (predefinedTemplates.value.length > 0) {
-      selectedTemplateId.value = predefinedTemplates.value[0].id;
-      selectedGithubUrl.value = predefinedTemplates.value[0].githubUrl;
+export default {
+  components: {
+    DeployConsole,
+    DeploySuccess
+  },
+  data() {
+    return {
+      currentStep: 'SELECTING', // SELECTING, DEPLOYING, SUCCESS
+      deployType: 's3', // s3, ec2
+      isLoading: false,
+      selectedTemplateId: '', // portfolio, landing, agency, custom-git
+      customGithubUrl: '',
+      error: '',
+      activeDeployment: null,
+      predefinedTemplates: [],
+      selectedGithubUrl: ''
+    };
+  },
+  computed: {
+    ...mapStores(useAuthStore),
+    isDeployBtnDisabled() {
+      if (this.selectedTemplateId === 'custom-git') {
+        return !this.customGithubUrl.trim().startsWith('http');
+      }
+      return false;
     }
-  } catch (err) {
-    error.value = 'No se pudieron cargar las plantillas de demostración.';
-    console.error('Error cargando templates.json:', err);
-  }
-});
+  },
+  methods: {
+    selectTemplate(temp) {
+      this.selectedTemplateId = temp.id;
+      this.selectedGithubUrl = temp.githubUrl;
+    },
+    selectCustomGit() {
+      this.selectedTemplateId = 'custom-git';
+      this.selectedGithubUrl = '';
+    },
+    async startDeployment() {
+      if (this.isLoading) return;
+      this.isLoading = true;
+      this.authStore.setDeploying(true);
+      this.error = '';
+      let repoUrl = '';
 
-const selectTemplate = (temp) => {
-  selectedTemplateId.value = temp.id;
-  selectedGithubUrl.value = temp.githubUrl;
-};
+      if (this.selectedTemplateId === 'custom-git') {
+        repoUrl = this.customGithubUrl.trim();
+      } else {
+        repoUrl = this.selectedGithubUrl;
+      }
 
-const selectCustomGit = () => {
-  selectedTemplateId.value = 'custom-git';
-  selectedGithubUrl.value = '';
-};
+      try {
+        const response = await axios.post('/api/deployments', {
+          userId: this.authStore.userId,
+          repoUrl: repoUrl,
+          deployType: this.deployType
+        });
 
-const isDeployBtnDisabled = computed(() => {
-  if (selectedTemplateId.value === 'custom-git') {
-    return !customGithubUrl.value.trim().startsWith('http');
-  }
-  return false;
-});
-
-const startDeployment = async () => {
-  if (isLoading.value) return;
-  isLoading.value = true;
-  authStore.setDeploying(true);
-  error.value = '';
-  let repoUrl = '';
-
-  if (selectedTemplateId.value === 'custom-git') {
-    repoUrl = customGithubUrl.value.trim();
-  } else {
-    // Si es EC2, pasamos el repositorio real para que Nginx lo clone.
-    // Si es S3, pasamos "template:<nombre>" por si el backend quiere usar la copia local optimizada en resources,
-    // o el repoUrl real directamente si la PC tiene internet. 
-    // Para asegurar robustez y local-offline en S3 si falla la red, mantenemos "template:<id>" en el backend.
-    if (deployType.value === 's3') {
-      repoUrl = `template:${selectedTemplateId.value}`;
-    } else {
-      repoUrl = selectedGithubUrl.value;
+        this.activeDeployment = response.data;
+        this.currentStep = 'DEPLOYING';
+      } catch (err) {
+        this.error = err.response?.data || 'No se pudo iniciar el despliegue. Inténtalo de nuevo.';
+      } finally {
+        this.isLoading = false;
+      }
+    },
+    handleDeploySuccess(finalDeployment) {
+      this.activeDeployment = finalDeployment;
+      this.currentStep = 'SUCCESS';
+    },
+    handleDeployFailed(errMessage) {
+      this.error = errMessage;
+      this.currentStep = 'SELECTING';
+      this.authStore.setDeploying(false);
+    },
+    resetSelection() {
+      this.currentStep = 'SELECTING';
+      this.customGithubUrl = '';
+      this.activeDeployment = null;
+      this.authStore.setDeploying(false);
+    }
+  },
+  async mounted() {
+    try {
+      const response = await axios.get('/templates.json');
+      this.predefinedTemplates = response.data;
+      if (this.predefinedTemplates.length > 0) {
+        this.selectedTemplateId = this.predefinedTemplates[0].id;
+        this.selectedGithubUrl = this.predefinedTemplates[0].githubUrl;
+      }
+    } catch (err) {
+      this.error = 'No se pudieron cargar las plantillas de demostración.';
+      console.error('Error cargando templates.json:', err);
     }
   }
-
-  try {
-    const response = await axios.post('/api/deployments', {
-      userId: authStore.userId,
-      repoUrl: repoUrl,
-      deployType: deployType.value
-    });
-
-    activeDeployment.value = response.data;
-    currentStep.value = 'DEPLOYING';
-  } catch (err) {
-    error.value = err.response?.data || 'No se pudo iniciar el despliegue. Inténtalo de nuevo.';
-  } finally {
-    isLoading.value = false;
-  }
-};
-
-const handleDeploySuccess = (finalDeployment) => {
-  activeDeployment.value = finalDeployment;
-  currentStep.value = 'SUCCESS';
-};
-
-const handleDeployFailed = (errMessage) => {
-  error.value = errMessage;
-  currentStep.value = 'SELECTING';
-  authStore.setDeploying(false);
-};
-
-const resetSelection = () => {
-  currentStep.value = 'SELECTING';
-  customGithubUrl.value = '';
-  activeDeployment.value = null;
-  authStore.setDeploying(false);
-};
+}
 </script>
 
 <style scoped>

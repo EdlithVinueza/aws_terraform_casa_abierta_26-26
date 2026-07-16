@@ -103,10 +103,7 @@ public class TerraformService {
             writer.println("user_name = \"" + deployment.user.displayName + "\"");
 
             String finalRepoUrl = deployment.repoUrl;
-            if (finalRepoUrl != null && finalRepoUrl.startsWith("template:")) {
-                // Mapear al repositorio verificado del usuario
-                finalRepoUrl = "https://github.com/JSquinatoa/static-web.git";
-            }
+            // El frontend debe enviar siempre la URL directa del repositorio (github_repo_url)
 
             if ("s3".equalsIgnoreCase(deployment.deployType)) {
                 writer.println("bucket_name = \"" + deployment.bucketName + "\"");

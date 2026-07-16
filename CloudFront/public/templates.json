@@ -1,16 +1,30 @@
 [
   {
-    "id": "portfolio",
-    "name": "Portafolio Personal (John)",
-    "description": "Una elegante carta de presentación con secciones de habilidades, proyectos y redes.",
-    "githubUrl": "https://github.com/JSquinatoa/static-web.git",
-    "imageUrl": "https://images.unsplash.com/photo-1507238691740-187a5b1d37b8?auto=format&fit=crop&w=600&h=350&q=80"
+    "id": "01",
+    "name": "Smartwatch Landing Page",
+    "description": "Landing page promocional para un Smartwatch (Smart New Future).",
+    "githubUrl": "https://github.com/JSquinatoa/003-watch-master.git",
+    "imageUrl": "public/imagewatch.png"
   },
   {
-    "id": "edlith-portfolio",
-    "name": "Portafolio de Edlith",
-    "description": "El portafolio personal de Edlith Vinueza Zambrano, diseñado con una estética oscura y profesional.",
-    "githubUrl": "https://github.com/EdlithVinueza/aws-academy-web.git",
-    "imageUrl": "https://images.unsplash.com/photo-1494790108377-be9c29b29330?auto=format&fit=crop&w=600&h=350&q=80"
+    "id": "02",
+    "name": "Stisla Template",
+    "description": "Plantilla HTML5 y CSS3 totalmente responsiva basada en Bootstrap 4.",
+    "githubUrl": "https://github.com/JSquinatoa/089-stisla-master.git",
+    "imageUrl": "public/imageBostrap4.png"
+  },
+  {
+    "id": "03",
+    "name": "Stisla Template",
+    "description": "Plantilla HTML5 y CSS3 totalmente responsiva basada en Bootstrap 4.",
+    "githubUrl": "https://github.com/JSquinatoa/089-stisla-master.git",
+    "imageUrl": "public/imageyouhause.png"
+  },
+  {
+    "id": "04",
+    "name": "Stisla Template",
+    "description": "Plantilla HTML5 y CSS3 totalmente responsiva basada en Bootstrap 4.",
+    "githubUrl": "https://github.com/JSquinatoa/089-stisla-master.git",
+    "imageUrl": "public/imagescrblr.png"
   }
 ]

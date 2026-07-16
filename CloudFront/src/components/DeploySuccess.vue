@@ -64,78 +64,79 @@
   </div>
 </template>
 
-<script setup>
-import { ref, computed, onMounted, onUnmounted } from 'vue';
+<script>
 import QrcodeVue from 'qrcode.vue';
 
-const props = defineProps({
-  deployment: {
-    type: Object,
-    required: true
-  }
-});
-
-const emit = defineEmits(['reset']);
-
-const copied = ref(false);
-const timeLeftSeconds = ref(180); // 3 minutos por defecto (180s)
-const totalDuration = ref(180);
-let timer = null;
-
-// Asegurar que la URL sea limpia y tenga http/https
-const cleanUrl = computed(() => {
-  if (!props.deployment.publicUrl) return '';
-  let url = props.deployment.publicUrl;
-  if (!url.startsWith('http://') && !url.startsWith('https://')) {
-    url = 'http://' + url;
-  }
-  return url;
-});
-
-const formattedTime = computed(() => {
-  const mins = Math.floor(timeLeftSeconds.value / 60);
-  const secs = timeLeftSeconds.value % 60;
-  return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
-});
-
-const ttlPercentage = computed(() => {
-  return (timeLeftSeconds.value / totalDuration.value) * 100;
-});
-
-const copyToClipboard = () => {
-  navigator.clipboard.writeText(cleanUrl.value);
-  copied.value = true;
-  setTimeout(() => {
-    copied.value = false;
-  }, 2000);
-};
-
-onMounted(() => {
-  // Calcular TTL real en base a expiresAt del backend si existe
-  if (props.deployment.expiresAt) {
-    const expireTime = new Date(props.deployment.expiresAt).getTime();
-    const nowTime = new Date().getTime();
-    const difference = Math.floor((expireTime - nowTime) / 1000);
-    if (difference > 0) {
-      timeLeftSeconds.value = difference;
-      totalDuration.value = difference;
+export default {
+  components: {
+    QrcodeVue
+  },
+  props: {
+    deployment: {
+      type: Object,
+      required: true
     }
-  }
-
-  // Lanzar el timer
-  timer = setInterval(() => {
-    if (timeLeftSeconds.value > 0) {
-      timeLeftSeconds.value--;
-    } else {
-      clearInterval(timer);
-      emit('reset'); // Redirigir al selector cuando expire
+  },
+  emits: ['reset'],
+  data() {
+    return {
+      copied: false,
+      timeLeftSeconds: 180, // 3 minutos por defecto (180s)
+      totalDuration: 180,
+      timer: null
+    };
+  },
+  computed: {
+    cleanUrl() {
+      if (!this.deployment.publicUrl) return '';
+      let url = this.deployment.publicUrl;
+      if (!url.startsWith('http://') && !url.startsWith('https://')) {
+        url = 'http://' + url;
+      }
+      return url;
+    },
+    formattedTime() {
+      const mins = Math.floor(this.timeLeftSeconds / 60);
+      const secs = this.timeLeftSeconds % 60;
+      return `${mins.toString().padStart(2, '0')}:${secs.toString().padStart(2, '0')}`;
+    },
+    ttlPercentage() {
+      return (this.timeLeftSeconds / this.totalDuration) * 100;
     }
-  }, 1000);
-});
+  },
+  methods: {
+    copyToClipboard() {
+      navigator.clipboard.writeText(this.cleanUrl);
+      this.copied = true;
+      setTimeout(() => {
+        this.copied = false;
+      }, 2000);
+    }
+  },
+  mounted() {
+    if (this.deployment.expiresAt) {
+      const expireTime = new Date(this.deployment.expiresAt).getTime();
+      const nowTime = new Date().getTime();
+      const difference = Math.floor((expireTime - nowTime) / 1000);
+      if (difference > 0) {
+        this.timeLeftSeconds = difference;
+        this.totalDuration = difference;
+      }
+    }
 
-onUnmounted(() => {
-  if (timer) clearInterval(timer);
-});
+    this.timer = setInterval(() => {
+      if (this.timeLeftSeconds > 0) {
+        this.timeLeftSeconds--;
+      } else {
+        clearInterval(this.timer);
+        this.$emit('reset'); // Redirigir al selector cuando expire
+      }
+    }, 1000);
+  },
+  unmounted() {
+    if (this.timer) clearInterval(this.timer);
+  }
+}
 </script>
 
 <style scoped>
@@ -251,6 +252,7 @@ onUnmounted(() => {
   gap: 10px;
   text-align: left;
   width: 100%;
+  min-width: 0;
 }
 
 .url-title {
@@ -270,16 +272,17 @@ onUnmounted(() => {
   border-radius: 10px;
   align-items: center;
   overflow: hidden;
+  min-width: 0;
 }
 
 .public-url {
   flex: 1;
   text-decoration: none;
   font-weight: 600;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  word-break: break-all;
+  white-space: normal;
   font-size: 0.95rem;
+  min-width: 0;
 }
 
 .btn-copy {
