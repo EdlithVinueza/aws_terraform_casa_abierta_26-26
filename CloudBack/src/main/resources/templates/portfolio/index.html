@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mi Portafolio Creativo | CloudLauncher</title>
+    <style>
+        :root {
+            --bg-color: #05050e;
+            --text-color: #f3f4f6;
+            --primary-color: #00f0ff;
+            --secondary-color: #7000ff;
+            --accent-color: #39ff14;
+            --card-bg: rgba(255, 255, 255, 0.03);
+            --card-border: rgba(255, 255, 255, 0.08);
+        }
+
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+
+        body {
+            background-color: var(--bg-color);
+            color: var(--text-color);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            overflow-x: hidden;
+            background-image: 
+                radial-gradient(circle at 10% 20%, rgba(112, 0, 255, 0.15) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(0, 240, 255, 0.15) 0%, transparent 40%);
+        }
+
+        header {
+            width: 100%;
+            max-width: 1000px;
+            padding: 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 1.5rem;
+            font-weight: 800;
+            background: linear-gradient(45deg, var(--primary-color), var(--secondary-color));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+        }
+
+        .badge {
+            background: rgba(57, 255, 20, 0.15);
+            border: 1px solid var(--accent-color);
+            color: var(--accent-color);
+            padding: 0.3rem 0.8rem;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            font-weight: 600;
+            box-shadow: 0 0 10px rgba(57, 255, 20, 0.2);
+            animation: pulse 2s infinite;
+        }
+
+        main {
+            width: 100%;
+            max-width: 1000px;
+            padding: 2rem;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+            flex-grow: 1;
+        }
+
+        .profile-container {
+            margin-top: 2rem;
+            position: relative;
+        }
+
+        .profile-pic {
+            width: 150px;
+            height: 150px;
+            border-radius: 50%;
+            border: 4px solid var(--primary-color);
+            box-shadow: 0 0 30px rgba(0, 240, 255, 0.4);
+            object-fit: cover;
+            margin-bottom: 1.5rem;
+        }
+
+        h1 {
+            font-size: 3rem;
+            margin-bottom: 0.5rem;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        h1 span {
+            color: var(--primary-color);
+            text-shadow: 0 0 20px rgba(0, 240, 255, 0.5);
+        }
+
+        .subtitle {
+            font-size: 1.2rem;
+            color: #9ca3af;
+            margin-bottom: 2rem;
+            max-width: 600px;
+        }
+
+        .social-links {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 3rem;
+        }
+
+        .btn-social {
+            color: var(--text-color);
+            text-decoration: none;
+            padding: 0.7rem 1.5rem;
+            border-radius: 30px;
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            font-weight: 600;
+            transition: all 0.3s ease;
+        }
+
+        .btn-social:hover {
+            background: var(--primary-color);
+            color: var(--bg-color);
+            border-color: var(--primary-color);
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.4);
+            transform: translateY(-3px);
+        }
+
+        .section-title {
+            font-size: 1.8rem;
+            margin-bottom: 2rem;
+            position: relative;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .section-title::after {
+            content: '';
+            display: block;
+            width: 50px;
+            height: 3px;
+            background: var(--primary-color);
+            margin: 0.5rem auto 0;
+            box-shadow: 0 0 10px var(--primary-color);
+        }
+
+        .grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem;
+            width: 100%;
+            margin-bottom: 4rem;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid var(--card-border);
+            border-radius: 15px;
+            padding: 2rem;
+            text-align: left;
+            backdrop-filter: blur(10px);
+            transition: all 0.3s ease;
+        }
+
+        .card:hover {
+            border-color: var(--primary-color);
+            box-shadow: 0 10px 30px rgba(0, 240, 255, 0.1);
+            transform: translateY(-5px);
+        }
+
+        .card-icon {
+            font-size: 2rem;
+            color: var(--primary-color);
+            margin-bottom: 1rem;
+            text-shadow: 0 0 10px rgba(0, 240, 255, 0.3);
+        }
+
+        .card h3 {
+            margin-bottom: 0.5rem;
+            font-size: 1.3rem;
+        }
+
+        .card p {
+            color: #9ca3af;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        footer {
+            width: 100%;
+            padding: 2rem;
+            border-top: 1px solid var(--card-border);
+            text-align: center;
+            color: #6b7280;
+            font-size: 0.9rem;
+        }
+
+        footer span {
+            color: var(--primary-color);
+        }
+
+        @keyframes pulse {
+            0% { transform: scale(1); box-shadow: 0 0 10px rgba(57, 255, 20, 0.2); }
+            50% { transform: scale(1.05); box-shadow: 0 0 20px rgba(57, 255, 20, 0.4); }
+            100% { transform: scale(1); box-shadow: 0 0 10px rgba(57, 255, 20, 0.2); }
+        }
+
+        @keyframes pulse-photo {
+            0% { box-shadow: 0 0 20px rgba(0, 240, 255, 0.3); }
+            50% { box-shadow: 0 0 35px rgba(0, 240, 255, 0.6); }
+            100% { box-shadow: 0 0 20px rgba(0, 240, 255, 0.3); }
+        }
+    </style>
+</head>
+<body>
+
+    <header>
+        <div class="logo">CloudLauncher</div>
+        <div class="badge">● Activo en AWS</div>
+    </header>
+
+    <main>
+        <div class="profile-container">
+            <!-- Imagen placeholder bonita en SVG embebida para que no dependa de internet -->
+            <svg class="profile-pic" viewBox="0 0 100 100" xmlns="http://www.w3.org/2000/svg">
+                <circle cx="50" cy="50" r="50" fill="#7000ff"/>
+                <path d="M50 20 A15 15 0 1 0 50 50 A15 15 0 1 0 50 20 Z M50 58 C25 58 10 75 10 90 L90 90 C90 75 75 58 50 58 Z" fill="#00f0ff"/>
+            </svg>
+        </div>
+
+        <h1>Hola, soy un <span>Cloud Visitor</span></h1>
+        <p class="subtitle">He desplegado este sitio web de forma automatizada usando Terraform y AWS en la Casa Abierta 2026 de Ingenieria en Sistemas.</p>
+
+        <div class="social-links">
+            <a href="#" class="btn-social">LinkedIn</a>
+            <a href="#" class="btn-social">GitHub</a>
+            <a href="#" class="btn-social">Contacto</a>
+        </div>
+
+        <h2 class="section-title">Lo que he aprendido hoy</h2>
+        
+        <div class="grid">
+            <div class="card">
+                <div class="card-icon">⚡</div>
+                <h3>Infraestructura como Codigo (IaC)</h3>
+                <p>Uso de Terraform para definir y aprovisionar servidores EC2 y almacenamiento S3 de forma declarativa sin hacer clics manuales.</p>
+            </div>
+            <div class="card">
+                <div class="card-icon">☁️</div>
+                <h3>Computacion Cloud con AWS</h3>
+                <p>Configuracion de servicios en la nube de Amazon Web Services, gestionando la red, grupos de seguridad, llaves y servidores web de forma dinamica.</p>
+            </div>
+            <div class="card">
+                <div class="card-icon">⚙️</div>
+                <h3>Arquitectura Integrada</h3>
+                <p>Un backend hecho en Java (Quarkus) corriendo localmente que maneja el ciclo de vida y la destruccion automatica (TTL) de los despliegues de la nube.</p>
+            </div>
+        </div>
+    </main>
+
+    <footer>
+        Creado en la Casa Abierta 2026. Desplegado en la nube de <span>AWS</span> mediante <span>Terraform</span>.
+    </footer>
+
+</body>
+</html>
