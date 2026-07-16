@@ -15,16 +15,16 @@
   },
   {
     "id": "03",
-    "name": "Stisla Template",
-    "description": "Plantilla HTML5 y CSS3 totalmente responsiva basada en Bootstrap 4.",
-    "githubUrl": "https://github.com/JSquinatoa/089-stisla-master.git",
+    "name": "South Template",
+    "description": "Plantilla para sitio web de bienes raíces y búsqueda de propiedades (Find your dream house).",
+    "githubUrl": "https://github.com/JSquinatoa/090-south-master.git",
     "imageUrl": "public/imageyouhause.png"
   },
   {
     "id": "04",
-    "name": "Stisla Template",
-    "description": "Plantilla HTML5 y CSS3 totalmente responsiva basada en Bootstrap 4.",
-    "githubUrl": "https://github.com/JSquinatoa/089-stisla-master.git",
+    "name": "Scribbler Template",
+    "description": "Plantilla para landing page y documentación, ideal para presentar herramientas de terminal o proyectos de software.",
+    "githubUrl": "https://github.com/JSquinatoa/091-codrops-scribbler-master.git",
     "imageUrl": "public/imagescrblr.png"
   }
 ]
