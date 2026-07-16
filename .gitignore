@@ -1,0 +1,22 @@
+# Carpetas locales de Terraform
+.terraform/
+.terraform.lock.hcl
+
+# Archivos de estado de Terraform
+*.tfstate
+*.tfstate.*
+
+# Archivos de variables con datos sensibles (credenciales, tokens, etc.)
+*.tfvars
+*.tfvars.json
+
+# Archivos de log
+*.log
+crash.log
+
+# Archivos temporales generados por la clonación del repositorio
+.tmp_web_repo/
+
+# Archivos de configuración de CLI
+.terraformrc
+terraform.rc

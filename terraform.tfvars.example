@@ -1,0 +1,5 @@
+aws_region       = "us-east-1"
+bucket_name      = "mi-pagina-web-estatica-12345" # Reemplaza por un nombre único global en S3
+github_repo_url  = "https://github.com/usuario/mi-repositorio-web.git" # Reemplaza con el link de tu repositorio web
+index_document   = "index.html"
+error_document   = "error.html"
